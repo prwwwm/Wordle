@@ -1,0 +1,2349 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6750A4" />
+  <title>WordExpressive — Material You Wordle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --md-primary: #6750A4;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #EADDFF;
+      --md-on-primary-container: #21005D;
+      --md-secondary-container: #E8DEF8;
+      --md-on-secondary-container: #1D192B;
+      --md-tertiary: #7D5260;
+      --md-tertiary-container: #FFD8E4;
+      --md-on-tertiary-container: #31111D;
+      --md-surface: #FEF7FF;
+      --md-surface-container-low: #F7F2FA;
+      --md-surface-container: #F3EDF7;
+      --md-surface-container-high: #ECE6F0;
+      --md-surface-container-highest: #E6E0E9;
+      --md-on-surface: #1D1B20;
+      --md-on-surface-variant: #49454F;
+      --md-outline: #79747E;
+      --md-outline-variant: #CAC4D0;
+      --md-error: #B3261E;
+
+      --tile-correct-bg: #267D42;
+      --tile-correct-fg: #FFFFFF;
+      --tile-present-bg: #C78500;
+      --tile-present-fg: #FFFFFF;
+      --tile-absent-bg: #6C6974;
+      --tile-absent-fg: #FFFFFF;
+
+      --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --spring-smooth: cubic-bezier(0.2, 0, 0, 1);
+
+      --font-sans: 'Plus Jakarta Sans', 'Google Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--md-surface);
+      color: var(--md-on-surface);
+      font-family: var(--font-sans);
+      transition: background-color 0.3s var(--spring-smooth), color 0.3s var(--spring-smooth);
+      user-select: none;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 8px 10px 10px;
+      position: relative;
+    }
+
+    /* Top App Bar */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 28px;
+      background: var(--md-surface-container-low);
+      border: 1px solid var(--md-outline-variant);
+      flex-shrink: 0;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      transition: transform 0.25s var(--spring-bounce), border-radius 0.25s var(--spring-smooth);
+    }
+
+    .brand-mark:hover {
+      transform: rotate(-6deg) scale(1.06);
+      border-radius: 20px;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      font-size: 0.68rem;
+      font-weight: 700;
+      width: fit-content;
+      cursor: pointer;
+      border: none;
+      font-family: var(--font-sans);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2E7D32;
+      flex-shrink: 0;
+    }
+
+    .status-dot.archive { background: var(--md-tertiary); }
+    .status-dot.offline { background: #E65100; }
+    .status-dot.loading {
+      background: var(--md-primary);
+      animation: pulse-dot 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .actions-pill {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--md-surface-container-high);
+      padding: 3px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: background-color 0.2s, color 0.2s, transform 0.2s var(--spring-bounce);
+    }
+
+    .icon-btn:hover {
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface);
+    }
+
+    .icon-btn:active { transform: scale(0.88); }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      fill: currentColor;
+    }
+
+    .account-btn {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .account-btn.signed-in::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2E7D32;
+      border: 2px solid var(--md-surface-container-high);
+      bottom: 2px;
+      right: 2px;
+    }
+
+    @media (max-width: 420px) {
+      .brand-mark { width: 32px; height: 32px; font-size: 1rem; border-radius: 10px; }
+      .brand-title { font-size: 0.9rem; }
+      .icon-btn { width: 30px; height: 30px; }
+      .icon-btn svg { width: 17px; height: 17px; }
+    }
+
+    /* Context Banner */
+    .context-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+      padding: 6px 12px;
+      margin-top: 6px;
+      border-radius: 16px;
+      background: var(--md-tertiary-container);
+      color: var(--md-on-tertiary-container);
+      font-size: 0.76rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .context-banner.visible { display: flex; }
+
+    .banner-btn {
+      border: none;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Snackbar */
+    .snackbar-wrap {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .snackbar {
+      background: var(--md-on-surface);
+      color: var(--md-surface);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      animation: snack-in 0.28s var(--spring-bounce);
+      text-align: center;
+      max-width: 88vw;
+    }
+
+    .snackbar.fade-out { animation: snack-out 0.22s ease forwards; }
+
+    @keyframes snack-in {
+      from { opacity: 0; transform: translateY(-10px) scale(0.88); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes snack-out {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-8px) scale(0.92); }
+    }
+
+    /* Board */
+    .board-stage {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+      padding: 6px 0;
+    }
+
+    .board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: clamp(5px, 1.2vh, 8px);
+      width: min(350px, calc((100vh - 280px) * 5 / 6), 92vw);
+      aspect-ratio: 5 / 6;
+      max-height: 100%;
+    }
+
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: clamp(5px, 1.2vh, 8px);
+    }
+
+    .board-row.shake { animation: row-shake 0.45s ease; }
+
+    @keyframes row-shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-7px); }
+      30% { transform: translateX(7px); }
+      45% { transform: translateX(-5px); }
+      60% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(3px); }
+    }
+
+    .tile {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      border: 2px solid var(--md-outline-variant);
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      display: grid;
+      place-items: center;
+      font-size: clamp(1.35rem, 4vh, 2rem);
+      font-weight: 800;
+      text-transform: uppercase;
+      transition: border-color 0.15s ease, background-color 0.15s ease, border-radius 0.25s var(--spring-smooth);
+      transform-style: preserve-3d;
+    }
+
+    .tile.filled {
+      border-color: var(--md-outline);
+      background: var(--md-surface-container);
+      border-radius: 16px;
+    }
+
+    .tile.active-cursor {
+      border-color: var(--md-primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 22%, transparent);
+    }
+
+    .tile.pop { animation: tile-pop 0.16s var(--spring-bounce); }
+
+    @keyframes tile-pop {
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.flip { animation: tile-flip 0.52s ease-in-out forwards; }
+
+    @keyframes tile-flip {
+      0% { transform: rotateX(0deg) scale(1); }
+      50% { transform: rotateX(90deg) scale(1.04); }
+      100% { transform: rotateX(0deg) scale(1); }
+    }
+
+    .tile.win-bounce { animation: tile-bounce 0.65s var(--spring-bounce); }
+
+    @keyframes tile-bounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-16px) scale(1.07); }
+      70% { transform: translateY(3px) scale(0.98); }
+    }
+
+    .tile.correct { background: var(--tile-correct-bg); color: var(--tile-correct-fg); border-color: transparent; border-radius: 16px; }
+    .tile.present { background: var(--tile-present-bg); color: var(--tile-present-fg); border-color: transparent; border-radius: 16px; }
+    .tile.absent { background: var(--tile-absent-bg); color: var(--tile-absent-fg); border-color: transparent; border-radius: 14px; }
+
+    /* Keyboard */
+    .keyboard {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .key {
+      flex: 1 1 0;
+      height: clamp(44px, 6.4vh, 54px);
+      max-width: 44px;
+      border: none;
+      border-radius: 14px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface);
+      font-family: var(--font-sans);
+      font-size: clamp(0.88rem, 2.2vw, 1.02rem);
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+      transition: transform 0.14s var(--spring-bounce), background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .key:active { transform: scale(0.9); border-radius: 18px; }
+    .key.wide {
+      flex: 1.55 1 0;
+      max-width: 70px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border-radius: 18px;
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+    }
+
+    .key.enter-ready { background: var(--md-primary); color: var(--md-on-primary); }
+    .key.correct { background: var(--tile-correct-bg); color: var(--tile-correct-fg); }
+    .key.present { background: var(--tile-present-bg); color: var(--tile-present-fg); }
+    .key.absent { background: var(--tile-absent-bg); color: var(--tile-absent-fg); opacity: 0.78; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 14, 20, 0.56);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--md-surface-container-low);
+      color: var(--md-on-surface);
+      border-radius: 28px;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--md-outline-variant);
+      animation: modal-in 0.28s var(--spring-bounce);
+      user-select: text;
+    }
+
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(16px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .section-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--md-primary);
+      margin: 16px 0 8px;
+    }
+
+    /* Form & Account Styles */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .field-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--md-on-surface-variant);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .m3-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--md-outline);
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .m3-input:focus {
+      outline: 2px solid var(--md-primary);
+      border-color: transparent;
+    }
+
+    .date-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 24px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      margin-bottom: 14px;
+    }
+
+    .profile-avatar-lg {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .profile-name {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .profile-meta {
+      font-size: 0.78rem;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+
+    .auth-feedback {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface-variant);
+      display: none;
+    }
+
+    .auth-feedback.visible { display: block; }
+    .auth-feedback.error { background: color-mix(in srgb, var(--md-error) 16%, var(--md-surface)); color: var(--md-error); }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--md-surface-container-high);
+      border-radius: 20px;
+      padding: 12px 6px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      margin-top: 4px;
+    }
+
+    .dist-list { display: flex; flex-direction: column; gap: 6px; }
+    .dist-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; }
+    .dist-num { width: 14px; text-align: right; color: var(--md-on-surface-variant); }
+    .dist-bar-track { flex: 1; display: flex; align-items: center; }
+
+    .dist-bar {
+      min-width: 26px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 9px;
+      font-size: 0.78rem;
+      transition: width 0.55s var(--spring-bounce);
+    }
+
+    .dist-bar.highlight { background: var(--md-primary); color: var(--md-on-primary); }
+
+    .word-reveal-card {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: none;
+    }
+
+    .word-reveal-card.visible { display: block; }
+    .word-reveal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .word-reveal-word { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.08em; }
+    .word-reveal-meta { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+    .word-reveal-def { margin-top: 6px; font-size: 0.82rem; line-height: 1.4; opacity: 0.92; }
+
+    .stats-footer {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--md-outline-variant);
+    }
+
+    .countdown-box { display: flex; flex-direction: column; }
+    .countdown-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--md-on-surface-variant); }
+    .countdown-time { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; }
+
+    .m3-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.2s var(--spring-bounce), filter 0.2s;
+    }
+
+    .m3-btn:active { transform: scale(0.95); }
+    .m3-btn-primary { background: var(--md-primary); color: var(--md-on-primary); }
+    .m3-btn-tonal { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+    .m3-btn-outlined { background: transparent; color: var(--md-primary); border: 1px solid var(--md-outline); padding: 9px 14px; font-size: 0.82rem; }
+    .m3-btn-danger { background: color-mix(in srgb, var(--md-error) 14%, transparent); color: var(--md-error); }
+
+    /* Help */
+    .example-row { display: flex; gap: 6px; margin: 10px 0 6px; }
+    .mini-tile {
+      width: 38px; height: 38px; border-radius: 11px; border: 2px solid var(--md-outline-variant);
+      display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; background: var(--md-surface-container);
+    }
+    .mini-tile.correct { background: var(--tile-correct-bg); color: var(--tile-correct-fg); border-color: transparent; }
+    .mini-tile.present { background: var(--tile-present-bg); color: var(--tile-present-fg); border-color: transparent; }
+    .mini-tile.absent { background: var(--tile-absent-bg); color: var(--tile-absent-fg); border-color: transparent; }
+    .help-copy { font-size: 0.86rem; line-height: 1.48; color: var(--md-on-surface-variant); margin: 4px 0 10px; }
+
+    /* Settings */
+    .swatch-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: var(--md-on-surface); transform: scale(1.08); }
+    .swatch-custom-label {
+      width: 38px; height: 38px; border-radius: 50%; border: 2px dashed var(--md-outline);
+      display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+      overflow: hidden; position: relative; background: var(--md-surface-container-high);
+    }
+    .swatch-custom-label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+    .segmented { display: flex; background: var(--md-surface-container-high); padding: 4px; border-radius: 999px; gap: 4px; }
+    .seg-btn {
+      flex: 1; border: none; border-radius: 999px; padding: 8px 10px; background: transparent;
+      color: var(--md-on-surface-variant); font-family: var(--font-sans); font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+
+    .setting-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--md-outline-variant); }
+    .setting-item:last-child { border-bottom: none; }
+    .setting-title { font-size: 0.9rem; font-weight: 700; }
+    .setting-desc { font-size: 0.76rem; color: var(--md-on-surface-variant); margin-top: 2px; line-height: 1.35; }
+
+    .m3-switch { position: relative; width: 52px; height: 32px; flex-shrink: 0; }
+    .m3-switch input { opacity: 0; width: 0; height: 0; }
+    .m3-slider { position: absolute; inset: 0; border-radius: 999px; background: var(--md-surface-container-highest); border: 2px solid var(--md-outline); cursor: pointer; }
+    .m3-slider::before {
+      content: ""; position: absolute; width: 16px; height: 16px; left: 6px; top: 50%;
+      transform: translateY(-50%); border-radius: 50%; background: var(--md-outline);
+      transition: transform 0.25s var(--spring-bounce), width 0.2s, height 0.2s;
+    }
+    .m3-switch input:checked + .m3-slider { background: var(--md-primary); border-color: var(--md-primary); }
+    .m3-switch input:checked + .m3-slider::before { width: 22px; height: 22px; transform: translate(18px, -50%); background: var(--md-on-primary); }
+    .m3-switch input:disabled + .m3-slider { opacity: 0.45; cursor: not-allowed; }
+
+    .info-box { background: var(--md-surface-container); border-radius: 18px; padding: 12px 14px; font-size: 0.78rem; color: var(--md-on-surface-variant); line-height: 1.45; margin-top: 10px; }
+    .info-box code { font-family: var(--font-mono); background: var(--md-surface-container-highest); padding: 1px 5px; border-radius: 6px; font-size: 0.73rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .archive-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">W</div>
+        <div class="brand-text">
+          <div class="brand-title">WordExpressive</div>
+          <button id="status-pill" class="status-pill" title="Puzzle source & Archive">
+            <span id="status-dot" class="status-dot loading"></span>
+            <span id="status-label">Syncing NYT…</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="actions-pill" aria-label="Game controls">
+        <button id="btn-help" class="icon-btn" title="How to Play" aria-label="How to Play">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8Zm0-13a3.5 3.5 0 0 0-3.5 3.5h2A1.5 1.5 0 1 1 12 12a1 1 0 0 0-1 1v1.5h2V13.8A3.5 3.5 0 0 0 12 7Zm-1 9.5h2v2h-2Z"/></svg>
+        </button>
+        <button id="btn-archive" class="icon-btn" title="NYT Archive" aria-label="Archive">
+          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V10h14Zm0-12H5V6h14Zm-7 5h5v5h-5Z"/></svg>
+        </button>
+        <button id="btn-stats" class="icon-btn" title="Stats & Streaks" aria-label="Statistics">
+          <svg viewBox="0 0 24 24"><path d="M4 19h4v-7H4v7Zm6 0h4V5h-4v14Zm6 0h4v-10h-4v10Z"/></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" title="Theme & Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18 1.5 1.5 0 0 0 1.5-1.5c0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-1a1.5 1.5 0 0 1 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8Zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>
+        </button>
+        <button id="btn-account" class="icon-btn account-btn" title="Account & Cloud Backup" aria-label="Account">
+          <span id="account-btn-inner">
+            <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-3.87 0-7 1.79-7 4v2h14v-2c0-2.21-3.13-4-7-4Z"/></svg>
+          </span>
+        </button>
+      </nav>
+    </header>
+
+    <div id="context-banner" class="context-banner">
+      <span id="context-banner-text">Playing Archive Puzzle</span>
+      <button id="context-banner-action" class="banner-btn">Today's NYT</button>
+    </div>
+
+    <div id="snackbar-wrap" class="snackbar-wrap" aria-live="polite"></div>
+
+    <main class="board-stage">
+      <div id="board" class="board" role="grid" aria-label="Wordle grid"></div>
+    </main>
+
+    <section id="keyboard" class="keyboard" aria-label="Virtual keyboard"></section>
+  </div>
+
+  <!-- ACCOUNT & CLOUD STREAK BACKUP MODAL -->
+  <div id="modal-account" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="account-title" class="modal-title">Account & Streak Sync</h2>
+        <button class="icon-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>
+        </button>
+      </div>
+
+      <!-- Logged Out View -->
+      <div id="auth-logged-out-view">
+        <p class="help-copy">Sign in or create an account to automatically back up your streaks, guess distribution, and Material You theme across devices.</p>
+
+        <div id="seg-auth-mode" class="segmented">
+          <button class="seg-btn active" data-authmode="login">Log In</button>
+          <button class="seg-btn" data-authmode="register">Create Account</button>
+        </div>
+
+        <form id="auth-form" class="form-stack">
+          <div>
+            <label class="field-label" for="auth-username">Username</label>
+            <input id="auth-username" class="m3-input" type="text" autocomplete="username" placeholder="letters, numbers, _ . -" required />
+          </div>
+          <div>
+            <label class="field-label" for="auth-password">Password</label>
+            <input id="auth-password" class="m3-input" type="password" autocomplete="current-password" placeholder="Minimum 6 characters" required />
+          </div>
+          <div>
+            <label class="field-label" for="auth-server-url">Sync Server URL</label>
+            <div class="date-row">
+              <input id="auth-server-url" class="m3-input" type="url" placeholder="http://192.168.1.10:8000 or https://..." />
+              <button id="btn-test-server" type="button" class="m3-btn m3-btn-tonal">Test</button>
+            </div>
+          </div>
+
+          <div id="auth-feedback" class="auth-feedback"></div>
+
+          <button id="btn-auth-submit" type="submit" class="m3-btn m3-btn-primary">Log In & Sync Streak</button>
+        </form>
+
+        <div class="info-box">
+          Point the Sync Server URL to your running <code>server.py</code> (e.g., <code>http://YOUR_PC_IP:8000</code> on home Wi-Fi or a hosted HTTPS server).
+        </div>
+      </div>
+
+      <!-- Logged In View -->
+      <div id="auth-logged-in-view" style="display:none;">
+        <div class="profile-hero">
+          <div id="logged-in-avatar" class="profile-avatar-lg">U</div>
+          <div>
+            <div id="logged-in-username" class="profile-name">@username</div>
+            <div id="logged-in-meta" class="profile-meta">Cloud sync ready</div>
+          </div>
+        </div>
+
+        <div class="info-box" id="account-streak-summary"></div>
+
+        <div class="btn-row">
+          <button id="btn-backup-now" class="m3-btn m3-btn-primary">Back Up Now</button>
+          <button id="btn-restore-cloud" class="m3-btn m3-btn-tonal">Merge from Cloud</button>
+          <button id="btn-logout" class="m3-btn m3-btn-danger">Log Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="help-title" class="modal-title">How To Play</h2>
+        <button class="icon-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>
+        </button>
+      </div>
+      <p class="help-copy">Guess today's official NYT Wordle in <strong>6 tries</strong>. Each guess must be a valid 5-letter English word.</p>
+      <div class="section-label">Examples</div>
+      <div class="example-row">
+        <div class="mini-tile correct">W</div><div class="mini-tile">E</div><div class="mini-tile">A</div><div class="mini-tile">R</div><div class="mini-tile">Y</div>
+      </div>
+      <p class="help-copy"><strong>W</strong> is in the word and in the correct spot.</p>
+      <div class="example-row">
+        <div class="mini-tile">P</div><div class="mini-tile present">I</div><div class="mini-tile">L</div><div class="mini-tile">L</div><div class="mini-tile">S</div>
+      </div>
+      <p class="help-copy"><strong>I</strong> is in the word but in the wrong spot.</p>
+      <div class="example-row">
+        <div class="mini-tile">V</div><div class="mini-tile">A</div><div class="mini-tile">G</div><div class="mini-tile absent">U</div><div class="mini-tile">E</div>
+      </div>
+      <p class="help-copy"><strong>U</strong> is not in the word in any spot.</p>
+    </div>
+  </div>
+
+  <!-- STATS MODAL -->
+  <div id="modal-stats" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-title" class="modal-title">Statistics</h2>
+        <button class="icon-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div id="stat-played" class="stat-value">0</div><div class="stat-label">Played</div></div>
+        <div class="stat-card"><div id="stat-winpct" class="stat-value">0</div><div class="stat-label">Win %</div></div>
+        <div class="stat-card"><div id="stat-streak" class="stat-value">0</div><div class="stat-label">Current Streak</div></div>
+        <div class="stat-card"><div id="stat-maxstreak" class="stat-value">0</div><div class="stat-label">Max Streak</div></div>
+      </div>
+
+      <div class="section-label">Guess Distribution</div>
+      <div id="dist-list" class="dist-list"></div>
+
+      <div id="word-reveal-card" class="word-reveal-card">
+        <div class="word-reveal-head">
+          <span id="reveal-word" class="word-reveal-word">WORDS</span>
+          <span id="reveal-meta" class="word-reveal-meta">NYT Wordle</span>
+        </div>
+        <div id="reveal-def" class="word-reveal-def"></div>
+      </div>
+
+      <div class="stats-footer">
+        <div class="countdown-box">
+          <span class="countdown-label">Next NYT Wordle</span>
+          <span id="countdown-time" class="countdown-time">--:--:--</span>
+        </div>
+        <button id="btn-share" class="m3-btn m3-btn-primary">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE MODAL -->
+  <div id="modal-archive" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="archive-title" class="modal-title">NYT Wordle Archive</h2>
+        <button class="icon-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>
+        </button>
+      </div>
+      <p class="help-copy">Play any past NYT Wordle from <strong>2021-06-19</strong> to today without changing your active daily streak.</p>
+      <div class="date-row">
+        <input id="archive-date-input" class="m3-input" type="date" min="2021-06-19" />
+        <button id="btn-load-date" class="m3-btn m3-btn-primary">Play</button>
+      </div>
+      <div class="archive-chips">
+        <button id="btn-archive-today" class="m3-btn m3-btn-tonal">Today's Puzzle</button>
+        <button id="btn-archive-yesterday" class="m3-btn m3-btn-tonal">Yesterday</button>
+        <button id="btn-archive-random" class="m3-btn m3-btn-tonal">Random Past NYT</button>
+      </div>
+      <div class="section-label">Connection Info</div>
+      <div id="sync-diagnostic" class="info-box"></div>
+    </div>
+  </div>
+
+  <!-- MATERIAL YOU THEME & SETTINGS MODAL -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">Theme & Settings</h2>
+        <button class="icon-btn modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"/></svg>
+        </button>
+      </div>
+
+      <div class="section-label">Material You Dynamic Seed</div>
+      <div id="swatch-row" class="swatch-row">
+        <button class="swatch" data-seed="#6750A4" style="background:#6750A4" title="Expressive Violet"></button>
+        <button class="swatch" data-seed="#2E6B4E" style="background:#2E6B4E" title="Sage Meadow"></button>
+        <button class="swatch" data-seed="#006494" style="background:#006494" title="Oceanic Blue"></button>
+        <button class="swatch" data-seed="#B34729" style="background:#B34729" title="Terracotta Clay"></button>
+        <button class="swatch" data-seed="#9C4166" style="background:#9C4166" title="Berry Rose"></button>
+        <button class="swatch" data-seed="#8C6D00" style="background:#8C6D00" title="Warm Amber"></button>
+        <label class="swatch-custom-label" title="Custom Seed Color">+<input id="custom-seed-input" type="color" value="#6750A4" /></label>
+      </div>
+
+      <div class="section-label">Appearance</div>
+      <div id="seg-theme-mode" class="segmented">
+        <button class="seg-btn" data-mode="system">System</button>
+        <button class="seg-btn" data-mode="light">Light</button>
+        <button class="seg-btn" data-mode="dark">Dark</button>
+      </div>
+
+      <div class="section-label">Tile Palette</div>
+      <div id="seg-tile-style" class="segmented">
+        <button class="seg-btn" data-tile="expressive">Expressive</button>
+        <button class="seg-btn" data-tile="classic">Classic NYT</button>
+        <button class="seg-btn" data-tile="contrast">High Contrast</button>
+      </div>
+
+      <div class="section-label">Gameplay & Backup</div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Hard Mode</div>
+          <div class="setting-desc">Any revealed hints must be used in subsequent guesses</div>
+        </div>
+        <label class="m3-switch"><input id="toggle-hard-mode" type="checkbox" /><span class="m3-slider"></span></label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Strict Wordle Dictionary</div>
+          <div class="setting-desc">Requires guesses to exist in the Wordle dictionary</div>
+        </div>
+        <label class="m3-switch"><input id="toggle-strict-dict" type="checkbox" /><span class="m3-slider"></span></label>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <div class="setting-title">Browser CORS Relay Fallback</div>
+          <div class="setting-desc">Fallback when running outside the APK or server.py</div>
+        </div>
+        <label class="m3-switch"><input id="toggle-cors-relay" type="checkbox" /><span class="m3-slider"></span></label>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-resync" class="m3-btn m3-btn-outlined">Re-sync NYT Word</button>
+        <button id="btn-export" class="m3-btn m3-btn-outlined">Export File</button>
+        <button id="btn-import" class="m3-btn m3-btn-outlined">Import File</button>
+        <input id="import-file-input" type="file" accept="application/json" hidden />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ============================================================
+         1. CONSTANTS & NATIVE ANDROID BRIDGE
+      ============================================================ */
+      const STORAGE_KEYS = {
+        SETTINGS: 'wordexpressive_settings_v1',
+        STATS: 'wordexpressive_stats_v1',
+        GAMES: 'wordexpressive_games_v1',
+        DICT: 'wordexpressive_dict_v1',
+        NYT_CACHE: 'wordexpressive_nyt_cache_v1',
+        AUTH: 'wordexpressive_auth_v1'
+      };
+
+      const PRAISE = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
+
+      const STARTER_WORDS = [
+        'about','above','abuse','actor','acute','adieu','admit','adopt','adult','after',
+        'again','agent','agree','ahead','alarm','album','alert','alike','alive','allow',
+        'alone','along','alter','among','anger','angle','angry','apart','apple','apply',
+        'arena','argue','arise','array','aside','asset','audio','audit','avoid','award',
+        'aware','badge','baker','basic','basis','beach','began','begin','begun','being',
+        'below','bench','birth','black','blame','blend','blind','block','blood','board',
+        'boost','booth','bound','brain','brand','bread','break','breed','brief','bring',
+        'broad','broke','brown','build','built','buyer','cable','carry','carte','catch',
+        'cause','chain','chair','charm','chart','chase','cheap','check','chest','chief',
+        'child','chose','civil','claim','class','clean','clear','click','clock','close',
+        'cloud','coach','coast','could','count','court','cover','craft','crane','crash',
+        'cream','crime','cross','crowd','crown','curve','cycle','daily','dance','dated',
+        'dealt','death','debut','delay','depth','doing','doubt','dozen','draft','drama',
+        'drawn','dream','dress','drink','drive','drove','dying','eager','early','earth',
+        'eight','elite','empty','enemy','enjoy','enter','entry','equal','error','event',
+        'every','exact','exist','extra','faith','false','fault','fiber','field','fifth',
+        'fifty','fight','final','first','fixed','flame','flash','fleet','floor','fluid',
+        'focus','force','forth','forty','forum','found','frame','fraud','fresh','front',
+        'frost','fruit','fully','funny','ghost','giant','given','glass','globe','glyph',
+        'going','grace','grade','grand','grant','grape','grass','great','green','gross',
+        'group','grown','guard','guess','guest','guide','happy','heart','heavy','hence',
+        'horse','hotel','house','human','ideal','image','index','inner','input','issue',
+        'joint','judge','juice','known','label','large','laser','later','laugh','layer',
+        'learn','lease','least','leave','legal','lemon','level','light','limit','links',
+        'lives','local','logic','loose','lower','lucky','lunch','lying','magic','major',
+        'maker','mango','march','match','maybe','mayor','meant','media','melon','metal',
+        'might','minor','minus','mixed','model','money','month','moral','motor','mount',
+        'mouse','mouth','movie','music','needs','never','newly','night','noise','north',
+        'noted','novel','nurse','nymph','occur','ocean','offer','often','olive','orate',
+        'order','other','ought','paint','panel','paper','parse','party','peace','peach',
+        'pearl','phase','phone','photo','piano','piece','pilot','pitch','pixel','place',
+        'plain','plane','plant','plate','plumb','point','pound','power','press','price',
+        'pride','prime','print','prior','prize','proof','proud','prove','quart','queen',
+        'quick','quiet','quilt','quite','radio','raise','range','rapid','ratio','reach',
+        'react','ready','refer','right','rival','river','roate','robot','rough','round',
+        'route','royal','rural','salet','salsa','scale','scene','scope','score','sense',
+        'serve','seven','shall','shape','share','sharp','sheet','shelf','shell','shift',
+        'shine','shirt','shock','shoot','short','shown','sight','since','sixth','sixty',
+        'sized','skill','slate','sleep','slide','small','smart','smile','smoke','solid',
+        'solve','sorry','sound','south','space','spare','spark','speak','speed','spend',
+        'spent','spice','spire','split','spoke','spoon','sport','staff','stage','stake',
+        'stand','stare','start','state','steam','steel','stick','still','stock','stone',
+        'stood','store','storm','story','strip','stuck','study','stuff','style','sugar',
+        'suite','super','sweet','swirl','table','taken','taste','taxes','teach','teeth',
+        'thank','theft','their','theme','there','these','thick','thing','think','third',
+        'those','three','threw','throw','tiger','tight','times','tired','title','toast',
+        'today','topic','total','touch','tough','tower','track','trade','train','treat',
+        'trend','trial','tried','tries','truck','truly','trust','truth','twice','under',
+        'undue','union','unity','until','upper','upset','urban','usage','usual','valid',
+        'value','video','virus','visit','vital','vivid','voice','waltz','waste','watch',
+        'water','wheat','wheel','where','which','while','white','whole','whose','woman',
+        'women','world','worry','worse','worst','worth','would','wound','write','wrong',
+        'wrote','yield','young','youth','zebra'
+      ].filter(w => /^[a-z]{5}$/.test(w));
+
+      const androidPending = {};
+      let androidReqSeq = 0;
+
+      window.__androidBridgeResolve = (id, payloadStr) => {
+        const entry = androidPending[id];
+        if (!entry) return;
+        delete androidPending[id];
+        try {
+          const parsed = JSON.parse(payloadStr);
+          if (parsed && parsed.ok) entry.resolve(parsed.data);
+          else entry.reject(new Error(parsed?.error || 'Native bridge error'));
+        } catch (err) {
+          entry.reject(err);
+        }
+      };
+
+      function callAndroidBridge(method, arg) {
+        return new Promise((resolve, reject) => {
+          if (!window.AndroidBridge || typeof window.AndroidBridge[method] !== 'function') {
+            reject(new Error('AndroidBridge unavailable'));
+            return;
+          }
+          const id = `cb_${++androidReqSeq}`;
+          androidPending[id] = { resolve, reject };
+          setTimeout(() => {
+            if (androidPending[id]) {
+              delete androidPending[id];
+              reject(new Error('AndroidBridge timeout'));
+            }
+          }, 8000);
+          if (arg !== undefined) window.AndroidBridge[method](arg, id);
+          else window.AndroidBridge[method](id);
+        });
+      }
+
+      window.WordExpressiveApp = {
+        handleBack() {
+          const openModalEl = document.querySelector('.modal-backdrop.open');
+          if (openModalEl) {
+            closeAllModals();
+            return 'handled';
+          }
+          return 'exit';
+        }
+      };
+
+      /* ============================================================
+         2. MATERIAL YOU DYNAMIC COLOR ENGINE
+      ============================================================ */
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+          }
+          h /= 6;
+        }
+        return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+
+      function hslToHex(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        s = Math.max(0, Math.min(100, s)) / 100;
+        l = Math.max(0, Math.min(100, l)) / 100;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => {
+          const k = (n + h / 30) % 12;
+          const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+          return Math.round(255 * color).toString(16).padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`;
+      }
+
+      function applyMaterialYouTheme() {
+        const { seedColor, themeMode, tileStyle } = state.settings;
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = themeMode === 'dark' || (themeMode === 'system' && prefersDark);
+
+        const { r, g, b } = hexToRgb(seedColor || '#6750A4');
+        const { h, s } = rgbToHsl(r, g, b);
+        const sat = Math.max(28, Math.min(82, s));
+        const tHue = (h + 48) % 360;
+
+        const root = document.documentElement.style;
+        const set = (k, v) => root.setProperty(k, v);
+        let surfaceHex = '#FEF7FF';
+
+        if (!isDark) {
+          surfaceHex = hslToHex(h, 24, 98);
+          set('--md-primary', hslToHex(h, sat, 39));
+          set('--md-on-primary', '#FFFFFF');
+          set('--md-primary-container', hslToHex(h, Math.min(90, sat + 14), 90));
+          set('--md-on-primary-container', hslToHex(h, Math.min(90, sat + 15), 14));
+          set('--md-secondary-container', hslToHex(h, Math.max(20, sat * 0.42), 90));
+          set('--md-on-secondary-container', hslToHex(h, Math.max(25, sat * 0.5), 18));
+          set('--md-tertiary', hslToHex(tHue, Math.max(35, sat * 0.8), 40));
+          set('--md-tertiary-container', hslToHex(tHue, Math.min(88, sat + 8), 90));
+          set('--md-on-tertiary-container', hslToHex(tHue, Math.min(88, sat + 10), 15));
+          set('--md-surface', surfaceHex);
+          set('--md-surface-container-low', hslToHex(h, 24, 95.5));
+          set('--md-surface-container', hslToHex(h, 24, 93));
+          set('--md-surface-container-high', hslToHex(h, 24, 90));
+          set('--md-surface-container-highest', hslToHex(h, 22, 86));
+          set('--md-on-surface', hslToHex(h, 14, 12));
+          set('--md-on-surface-variant', hslToHex(h, 10, 34));
+          set('--md-outline', hslToHex(h, 10, 50));
+          set('--md-outline-variant', hslToHex(h, 16, 80));
+        } else {
+          surfaceHex = hslToHex(h, 18, 7);
+          set('--md-primary', hslToHex(h, Math.min(88, sat + 10), 78));
+          set('--md-on-primary', hslToHex(h, sat, 15));
+          set('--md-primary-container', hslToHex(h, Math.max(35, sat * 0.85), 27));
+          set('--md-on-primary-container', hslToHex(h, Math.min(92, sat + 15), 92));
+          set('--md-secondary-container', hslToHex(h, Math.max(18, sat * 0.35), 24));
+          set('--md-on-secondary-container', hslToHex(h, Math.max(22, sat * 0.45), 90));
+          set('--md-tertiary', hslToHex(tHue, Math.max(40, sat * 0.85), 78));
+          set('--md-tertiary-container', hslToHex(tHue, Math.max(32, sat * 0.72), 27));
+          set('--md-on-tertiary-container', hslToHex(tHue, Math.min(88, sat + 10), 92));
+          set('--md-surface', surfaceHex);
+          set('--md-surface-container-low', hslToHex(h, 18, 10.5));
+          set('--md-surface-container', hslToHex(h, 18, 13.5));
+          set('--md-surface-container-high', hslToHex(h, 18, 17.5));
+          set('--md-surface-container-highest', hslToHex(h, 18, 22));
+          set('--md-on-surface', hslToHex(h, 14, 92));
+          set('--md-on-surface-variant', hslToHex(h, 12, 74));
+          set('--md-outline', hslToHex(h, 10, 56));
+          set('--md-outline-variant', hslToHex(h, 14, 28));
+        }
+
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', surfaceHex);
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarTheme === 'function') {
+          window.AndroidBridge.setSystemBarTheme(surfaceHex, isDark);
+        }
+
+        if (tileStyle === 'contrast') {
+          set('--tile-correct-bg', '#F5793A');
+          set('--tile-correct-fg', '#FFFFFF');
+          set('--tile-present-bg', '#85C0F9');
+          set('--tile-present-fg', '#0B1E36');
+          set('--tile-absent-bg', isDark ? '#3A3A3C' : '#787C7E');
+        } else if (tileStyle === 'classic') {
+          set('--tile-correct-bg', isDark ? '#538D4E' : '#6AAA64');
+          set('--tile-correct-fg', '#FFFFFF');
+          set('--tile-present-bg', isDark ? '#B59F3B' : '#C9B458');
+          set('--tile-present-fg', '#FFFFFF');
+          set('--tile-absent-bg', isDark ? '#3A3A3C' : '#787C7E');
+        } else {
+          set('--tile-correct-bg', isDark ? '#409B5C' : '#267D42');
+          set('--tile-correct-fg', '#FFFFFF');
+          set('--tile-present-bg', isDark ? '#D19A1B' : '#C78500');
+          set('--tile-present-fg', '#FFFFFF');
+          set('--tile-absent-bg', isDark ? hslToHex(h, 10, 30) : hslToHex(h, 10, 48));
+        }
+      }
+       /* ============================================================
+         3. DATE & STORAGE HELPERS
+      ============================================================ */
+      function getLocalDateStr(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function shiftDateStr(dateStr, deltaDays) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      function dayDiff(dateA, dateB) {
+        const [y1, m1, d1] = dateA.split('-').map(Number);
+        const [y2, m2, d2] = dateB.split('-').map(Number);
+        return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+      }
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+
+      function getDefaultServerUrl() {
+        const proto = window.location.protocol;
+        const host = window.location.hostname;
+        if ((proto === 'http:' || proto === 'https:') && host !== 'appassets.androidplatform.net') {
+          return window.location.origin;
+        }
+        return '';
+      }
+
+      /* ============================================================
+         4. APPLICATION STATE
+      ============================================================ */
+      const todayStr = getLocalDateStr();
+
+      const state = {
+        settings: Object.assign({
+          seedColor: '#6750A4',
+          themeMode: 'system',
+          tileStyle: 'expressive',
+          hardMode: false,
+          strictDict: true,
+          useCorsRelay: true
+        }, loadJSON(STORAGE_KEYS.SETTINGS, {})),
+
+        stats: Object.assign({
+          gamesPlayed: 0,
+          gamesWon: 0,
+          currentStreak: 0,
+          maxStreak: 0,
+          lastWonDate: null,
+          lastCompletedDate: null,
+          distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }
+        }, loadJSON(STORAGE_KEYS.STATS, {})),
+
+        auth: Object.assign({
+          token: null,
+          username: null,
+          serverUrl: getDefaultServerUrl(),
+          lastSyncedAt: null
+        }, loadJSON(STORAGE_KEYS.AUTH, {})),
+
+        games: loadJSON(STORAGE_KEYS.GAMES, {}),
+        nytCache: loadJSON(STORAGE_KEYS.NYT_CACHE, {}),
+        dictionary: new Set(STARTER_WORDS),
+
+        activeDate: todayStr,
+        puzzleMeta: {
+          date: todayStr, solution: '', id: null, daysSinceLaunch: null,
+          editor: null, source: 'loading', sourceDetail: ''
+        },
+
+        currentGuess: '',
+        isAnimating: false,
+        authMode: 'login'
+      };
+
+      const cachedDict = loadJSON(STORAGE_KEYS.DICT, null);
+      if (Array.isArray(cachedDict) && cachedDict.length > 500) {
+        cachedDict.forEach(w => state.dictionary.add(w));
+      }
+
+      /* ============================================================
+         5. AUTH & CLOUD STREAK SYNC
+      ============================================================ */
+      function buildLocalBackupPayload() {
+        return {
+          version: 1,
+          stats: state.stats,
+          games: state.games,
+          settings: state.settings
+        };
+      }
+
+      function smartMergeBackup(cloudBackup) {
+        if (!cloudBackup || typeof cloudBackup !== 'object') return;
+
+        // 1. Merge individual board games
+        const cloudGames = cloudBackup.games || {};
+        const mergedGames = Object.assign({}, state.games);
+        for (const [k, cg] of Object.entries(cloudGames)) {
+          const lg = mergedGames[k];
+          if (!lg) {
+            mergedGames[k] = cg;
+          } else {
+            const cDone = cg.status !== 'playing';
+            const lDone = lg.status !== 'playing';
+            if ((cDone && !lDone) || (cg.guesses?.length || 0) > (lg.guesses?.length || 0)) {
+              mergedGames[k] = cg;
+            }
+          }
+        }
+        state.games = mergedGames;
+
+        // 2. Merge stats safely
+        const cs = cloudBackup.stats;
+        const ls = state.stats;
+        if (cs && cs.gamesPlayed > 0) {
+          if (ls.gamesPlayed === 0) {
+            state.stats = Object.assign({}, cs);
+          } else {
+            const pickCloud = (cs.gamesPlayed > ls.gamesPlayed) ||
+              ((cs.lastCompletedDate || '') > (ls.lastCompletedDate || ''));
+            const base = Object.assign({}, pickCloud ? cs : ls);
+            const other = pickCloud ? ls : cs;
+            base.maxStreak = Math.max(ls.maxStreak || 0, cs.maxStreak || 0);
+            if ((other.lastWonDate || '') > (base.lastWonDate || '')) {
+              base.lastWonDate = other.lastWonDate;
+              base.currentStreak = Math.max(base.currentStreak || 0, other.currentStreak || 0);
+            }
+            state.stats = base;
+          }
+        }
+
+        // 3. Apply cloud theme settings if local was untouched
+        if (cloudBackup.settings && ls.gamesPlayed === 0) {
+          state.settings = Object.assign(state.settings, cloudBackup.settings);
+          applyMaterialYouTheme();
+          syncSettingsUi();
+        }
+
+        saveJSON(STORAGE_KEYS.GAMES, state.games);
+        saveJSON(STORAGE_KEYS.STATS, state.stats);
+        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      }
+
+      function normalizeServerUrl(url) {
+        return String(url || '').trim().replace(/\/+$/, '');
+      }
+
+      async function apiRequest(path, options = {}) {
+        const base = normalizeServerUrl(state.auth.serverUrl || getDefaultServerUrl());
+        if (!base) throw new Error('Enter your Sync Server URL first.');
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+        if (state.auth.token) headers['Authorization'] = `Bearer ${state.auth.token}`;
+
+        const res = await fetch(`${base}${path}`, {
+          method: options.method || 'GET',
+          headers,
+          body: options.body ? JSON.stringify(options.body) : undefined,
+          signal: AbortSignal.timeout(7000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      }
+
+      async function syncToCloud(silent = false) {
+        if (!state.auth.token) return false;
+        try {
+          const res = await apiRequest('/api/sync', {
+            method: 'PUT',
+            body: { backup: buildLocalBackupPayload() }
+          });
+          state.auth.lastSyncedAt = res.updatedAt || Math.floor(Date.now() / 1000);
+          saveJSON(STORAGE_KEYS.AUTH, state.auth);
+          updateAccountUi();
+          if (!silent) showSnackbar('Streak backed up to cloud');
+          return true;
+        } catch (err) {
+          if (!silent) showSnackbar(`Backup failed: ${err.message}`);
+          return false;
+        }
+      }
+
+      async function restoreFromCloud() {
+        if (!state.auth.token) return;
+        try {
+          const res = await apiRequest('/api/sync');
+          smartMergeBackup(res.backup);
+          state.auth.lastSyncedAt = res.updatedAt || Math.floor(Date.now() / 1000);
+          saveJSON(STORAGE_KEYS.AUTH, state.auth);
+          await syncToCloud(true);
+          renderBoard();
+          renderKeyboard();
+          updateAccountUi();
+          showSnackbar('Cloud streak synced!');
+        } catch (err) {
+          showSnackbar(`Sync error: ${err.message}`);
+        }
+      }
+
+      function updateAccountUi() {
+        const btn = document.getElementById('btn-account');
+        const inner = document.getElementById('account-btn-inner');
+        const loggedOut = document.getElementById('auth-logged-out-view');
+        const loggedIn = document.getElementById('auth-logged-in-view');
+
+        if (state.auth.token && state.auth.username) {
+          const initial = state.auth.username[0].toUpperCase();
+          btn.classList.add('signed-in');
+          inner.textContent = initial;
+          loggedOut.style.display = 'none';
+          loggedIn.style.display = 'block';
+          document.getElementById('logged-in-avatar').textContent = initial;
+          document.getElementById('logged-in-username').textContent = `@${state.auth.username}`;
+          const ts = state.auth.lastSyncedAt
+            ? new Date(state.auth.lastSyncedAt * 1000).toLocaleString()
+            : 'Just now';
+          document.getElementById('logged-in-meta').textContent = `Last backed up: ${ts}`;
+          document.getElementById('account-streak-summary').innerHTML = `
+            <strong>Current Streak:</strong> ${getVisibleCurrentStreak()} •
+            <strong>Max Streak:</strong> ${state.stats.maxStreak} •
+            <strong>Played:</strong> ${state.stats.gamesPlayed}<br/>
+            <strong>Server:</strong> <code>${state.auth.serverUrl}</code>
+          `;
+        } else {
+          btn.classList.remove('signed-in');
+          inner.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-3.87 0-7 1.79-7 4v2h14v-2c0-2.21-3.13-4-7-4Z"/></svg>';
+          loggedOut.style.display = 'block';
+          loggedIn.style.display = 'none';
+          document.getElementById('auth-server-url').value = state.auth.serverUrl || getDefaultServerUrl();
+        }
+      }
+
+      function showAuthFeedback(msg, isError = false) {
+        const el = document.getElementById('auth-feedback');
+        el.textContent = msg;
+        el.className = `auth-feedback visible${isError ? ' error' : ''}`;
+      }
+
+      /* ============================================================
+         6. DICTIONARY & NYT WORDLE FETCHING
+      ============================================================ */
+      async function loadFullDictionary() {
+        if (state.dictionary.size > 5000) return;
+
+        // 1. Native Android Bridge (zero CORS)
+        if (window.AndroidBridge) {
+          try {
+            const text = await callAndroidBridge('fetchWordlist');
+            const words = text.split(/\r?\n/).map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{5}$/.test(w));
+            if (words.length > 5000) {
+              words.forEach(w => state.dictionary.add(w));
+              saveJSON(STORAGE_KEYS.DICT, words);
+              return;
+            }
+          } catch {}
+        }
+
+        // 2. Web fetch fallback
+        for (const url of ['/api/wordlist', 'https://raw.githubusercontent.com/tabatkins/wordle-list/main/words']) {
+          try {
+            const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+            if (!res.ok) continue;
+            const text = await res.text();
+            const words = text.split(/\r?\n/).map(w => w.trim().toLowerCase()).filter(w => /^[a-z]{5}$/.test(w));
+            if (words.length > 5000) {
+              words.forEach(w => state.dictionary.add(w));
+              saveJSON(STORAGE_KEYS.DICT, words);
+              return;
+            }
+          } catch {}
+        }
+      }
+
+      function getDeterministicOfflineWord(dateStr) {
+        let hash = 0;
+        for (let i = 0; i < dateStr.length; i++) {
+          hash = ((hash << 5) - hash) + dateStr.charCodeAt(i);
+          hash |= 0;
+        }
+        return STARTER_WORDS[Math.abs(hash) % STARTER_WORDS.length];
+      }
+
+      async function fetchNytWordForDate(dateStr, forceRefresh = false) {
+        state.activeDate = dateStr;
+        updateStatusPill('loading', `Syncing ${dateStr === todayStr ? 'NYT' : dateStr}…`);
+
+        if (!forceRefresh && state.nytCache[dateStr]?.solution) {
+          const cached = state.nytCache[dateStr];
+          applyPuzzleMeta(dateStr, cached, cached.cachedVia || 'nyt-cache');
+          return;
+        }
+
+        // 1. Native Android Bridge first inside APK!
+        if (window.AndroidBridge) {
+          try {
+            const rawJson = await callAndroidBridge('fetchNytWordle', dateStr);
+            const data = JSON.parse(rawJson);
+            if (data?.solution && /^[a-zA-Z]{5}$/.test(data.solution)) {
+              const clean = {
+                solution: data.solution.toLowerCase(),
+                id: data.id ?? null,
+                days_since_launch: data.days_since_launch ?? null,
+                editor: data.editor ?? null,
+                cachedVia: 'nyt-native'
+              };
+              state.nytCache[dateStr] = clean;
+              saveJSON(STORAGE_KEYS.NYT_CACHE, state.nytCache);
+              applyPuzzleMeta(dateStr, clean, 'nyt-native');
+              return;
+            }
+          } catch {}
+        }
+
+        // 2. Web / server.py / relay candidates
+        const nytUrl = `https://www.nytimes.com/svc/wordle/v2/${dateStr}.json`;
+        const candidates = [{ name: 'nyt-proxy', url: `/api/wordle/${dateStr}` }, { name: 'nyt-direct', url: nytUrl }];
+        const customBase = normalizeServerUrl(state.auth.serverUrl);
+        if (customBase && !customBase.includes(window.location.host)) {
+          candidates.unshift({ name: 'nyt-proxy', url: `${customBase}/api/wordle/${dateStr}` });
+        }
+        if (state.settings.useCorsRelay) {
+          candidates.push(
+            { name: 'nyt-relay', url: `https://corsproxy.io/?url=${encodeURIComponent(nytUrl)}` },
+            { name: 'nyt-relay', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(nytUrl)}` }
+          );
+        }
+
+        for (const c of candidates) {
+          try {
+            const res = await fetch(c.url, { signal: AbortSignal.timeout(5500) });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data?.solution && /^[a-zA-Z]{5}$/.test(data.solution)) {
+              const clean = {
+                solution: data.solution.toLowerCase(),
+                id: data.id ?? null,
+                days_since_launch: data.days_since_launch ?? null,
+                editor: data.editor ?? null,
+                cachedVia: c.name
+              };
+              state.nytCache[dateStr] = clean;
+              saveJSON(STORAGE_KEYS.NYT_CACHE, state.nytCache);
+              applyPuzzleMeta(dateStr, clean, c.name);
+              return;
+            }
+          } catch {}
+        }
+
+        // 3. Offline practice fallback
+        applyPuzzleMeta(dateStr, { solution: getDeterministicOfflineWord(dateStr) }, 'offline');
+      }
+
+      function applyPuzzleMeta(dateStr, data, source) {
+        const solution = data.solution.toLowerCase();
+        state.dictionary.add(solution);
+
+        state.puzzleMeta = {
+          date: dateStr,
+          solution,
+          id: data.id ?? null,
+          daysSinceLaunch: data.days_since_launch ?? null,
+          editor: data.editor ?? null,
+          source,
+          sourceDetail: ({
+            'nyt-native': 'Synced natively via Android directly from nytimes.com.',
+            'nyt-proxy': 'Synced via WordExpressive server proxy.',
+            'nyt-direct': 'Synced directly from nytimes.com/svc/wordle/v2.',
+            'nyt-relay': 'Synced via browser CORS relay.',
+            'nyt-cache': 'Loaded from cached NYT puzzle data.',
+            'offline': 'Offline / unreachable. Using deterministic practice word.'
+          })[source] || 'Synced.'
+        };
+
+        ensureGameRecord(dateStr);
+        const isToday = dateStr === getLocalDateStr();
+        const numLabel = state.puzzleMeta.daysSinceLaunch != null ? `#${state.puzzleMeta.daysSinceLaunch}` : dateStr;
+
+        if (source === 'offline') updateStatusPill('offline', isToday ? 'Offline Practice' : `Practice • ${dateStr}`);
+        else if (!isToday) updateStatusPill('archive', `Archive ${numLabel}`);
+        else updateStatusPill('live', `NYT ${numLabel} • Live`);
+
+        updateContextBanner();
+        renderBoard();
+        renderKeyboard();
+        updateDiagnosticBox();
+      }
+
+      function updateStatusPill(type, text) {
+        const dot = document.getElementById('status-dot');
+        dot.className = 'status-dot' + (type === 'archive' ? ' archive' : type === 'offline' ? ' offline' : type === 'loading' ? ' loading' : '');
+        document.getElementById('status-label').textContent = text;
+      }
+
+      function updateContextBanner() {
+        const banner = document.getElementById('context-banner');
+        const txt = document.getElementById('context-banner-text');
+        const btn = document.getElementById('context-banner-action');
+        const isToday = state.activeDate === getLocalDateStr();
+
+        if (!isToday) {
+          banner.classList.add('visible');
+          txt.textContent = `Archive Mode: ${state.activeDate} (Daily streak paused)`;
+          btn.textContent = "Back to Today";
+          btn.onclick = () => fetchNytWordForDate(getLocalDateStr());
+        } else if (state.puzzleMeta.source === 'offline') {
+          banner.classList.add('visible');
+          txt.textContent = 'NYT unreachable. Offline practice mode active.';
+          btn.textContent = 'Retry Sync';
+          btn.onclick = () => fetchNytWordForDate(getLocalDateStr(), true);
+        } else {
+          banner.classList.remove('visible');
+        }
+      }
+
+      /* ============================================================
+         7. GAMEPLAY, EVALUATION & STREAKS
+      ============================================================ */
+      function ensureGameRecord(dateStr) {
+        const isOfficial = state.puzzleMeta.source !== 'offline';
+        const key = `${dateStr}${isOfficial ? '' : '_offline'}`;
+        if (!state.games[key]) {
+          state.games[key] = {
+            date: dateStr, official: isOfficial, solution: state.puzzleMeta.solution,
+            guesses: [], evaluations: [], status: 'playing',
+            hardModeUsed: state.settings.hardMode, countedInStats: false
+          };
+          saveJSON(STORAGE_KEYS.GAMES, state.games);
+        }
+        state.currentGuess = '';
+        syncHardModeSwitchAvailability();
+        return state.games[key];
+      }
+
+      function getActiveGame() {
+        const isOfficial = state.puzzleMeta.source !== 'offline';
+        const key = `${state.activeDate}${isOfficial ? '' : '_offline'}`;
+        return state.games[key] || ensureGameRecord(state.activeDate);
+      }
+
+      function evaluateGuess(guess, solution) {
+        const result = Array(5).fill('absent');
+        const remaining = {};
+        for (let i = 0; i < 5; i++) {
+          if (guess[i] === solution[i]) result[i] = 'correct';
+          else remaining[solution[i]] = (remaining[solution[i]] || 0) + 1;
+        }
+        for (let i = 0; i < 5; i++) {
+          if (result[i] === 'correct') continue;
+          const ch = guess[i];
+          if (remaining[ch] > 0) { result[i] = 'present'; remaining[ch]--; }
+        }
+        return result;
+      }
+
+      function checkHardMode(guess, game) {
+        const ordinals = ['1st', '2nd', '3rd', '4th', '5th'];
+        for (let r = 0; r < game.guesses.length; r++) {
+          const prevGuess = game.guesses[r], prevEval = game.evaluations[r];
+          for (let i = 0; i < 5; i++) {
+            if (prevEval[i] === 'correct' && guess[i] !== prevGuess[i]) {
+              return `${ordinals[i]} letter must be ${prevGuess[i].toUpperCase()}`;
+            }
+          }
+          const req = {}, gCnt = {};
+          for (let i = 0; i < 5; i++) {
+            if (prevEval[i] !== 'absent') req[prevGuess[i]] = (req[prevGuess[i]] || 0) + 1;
+          }
+          for (const ch of guess) gCnt[ch] = (gCnt[ch] || 0) + 1;
+          for (const [ch, min] of Object.entries(req)) {
+            if ((gCnt[ch] || 0) < min) return `Guess must contain ${ch.toUpperCase()}`;
+          }
+        }
+        return null;
+      }
+
+      async function isValidGuessWord(guess) {
+        if (!state.settings.strictDict || guess === state.puzzleMeta.solution || state.dictionary.has(guess)) return true;
+        try {
+          const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${guess}`, { signal: AbortSignal.timeout(2500) });
+          if (res.ok) { state.dictionary.add(guess); return true; }
+        } catch {
+          if (state.dictionary.size < 1000 && !navigator.onLine) return true;
+        }
+        return false;
+      }
+
+      function getVisibleCurrentStreak() {
+        const s = state.stats;
+        if (!s.lastWonDate || s.currentStreak === 0) return 0;
+        return dayDiff(s.lastWonDate, getLocalDateStr()) <= 1 ? s.currentStreak : 0;
+      }
+
+      function recordDailyResultIfEligible(game) {
+        const today = getLocalDateStr();
+        if (game.date !== today || !game.official || game.countedInStats) return;
+
+        game.countedInStats = true;
+        const s = state.stats;
+        s.gamesPlayed += 1;
+
+        if (game.status === 'won') {
+          s.gamesWon += 1;
+          s.distribution[game.guesses.length] = (s.distribution[game.guesses.length] || 0) + 1;
+          if (s.lastWonDate && dayDiff(s.lastWonDate, today) === 1) s.currentStreak += 1;
+          else if (s.lastWonDate !== today) s.currentStreak = 1;
+          s.maxStreak = Math.max(s.maxStreak, s.currentStreak);
+          s.lastWonDate = today;
+        } else {
+          s.currentStreak = 0;
+        }
+
+        s.lastCompletedDate = today;
+        saveJSON(STORAGE_KEYS.STATS, s);
+        saveJSON(STORAGE_KEYS.GAMES, state.games);
+      }
+
+      /* ============================================================
+         8. BOARD, KEYBOARD & ANIMATIONS
+      ============================================================ */
+      function buildBoardDom() {
+        const board = document.getElementById('board');
+        board.innerHTML = '';
+        for (let r = 0; r < 6; r++) {
+          const row = document.createElement('div');
+          row.className = 'board-row';
+          row.dataset.row = String(r);
+          for (let c = 0; c < 5; c++) {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.dataset.row = String(r);
+            tile.dataset.col = String(c);
+            row.appendChild(tile);
+          }
+          board.appendChild(row);
+        }
+      }
+
+      function buildKeyboardDom() {
+        const rows = [
+          ['q','w','e','r','t','y','u','i','o','p'],
+          ['a','s','d','f','g','h','j','k','l'],
+          ['ENTER','z','x','c','v','b','n','m','BACK']
+        ];
+        const kb = document.getElementById('keyboard');
+        kb.innerHTML = '';
+        rows.forEach(keys => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'kb-row';
+          keys.forEach(k => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'key';
+            btn.dataset.key = k;
+            if (k === 'ENTER') { btn.classList.add('wide'); btn.textContent = 'ENTER'; }
+            else if (k === 'BACK') {
+              btn.classList.add('wide');
+              btn.setAttribute('aria-label', 'Backspace');
+              btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12Z"/></svg>';
+            } else { btn.textContent = k.toUpperCase(); }
+            btn.addEventListener('click', () => { btn.blur(); handleVirtualInput(k); });
+            rowEl.appendChild(btn);
+          });
+          kb.appendChild(rowEl);
+        });
+      }
+
+      function renderBoard() {
+        const game = getActiveGame();
+        const activeRowIdx = game.guesses.length;
+        for (let r = 0; r < 6; r++) {
+          const rowEl = document.querySelector(`.board-row[data-row="${r}"]`);
+          for (let c = 0; c < 5; c++) {
+            const tile = rowEl.children[c];
+            tile.className = 'tile';
+            tile.textContent = '';
+            if (r < game.guesses.length) {
+              tile.textContent = game.guesses[r][c].toUpperCase();
+              tile.classList.add(game.evaluations[r][c]);
+            } else if (r === activeRowIdx && game.status === 'playing') {
+              const ch = state.currentGuess[c] || '';
+              tile.textContent = ch.toUpperCase();
+              if (ch) tile.classList.add('filled');
+              if (c === Math.min(state.currentGuess.length, 4) && state.currentGuess.length < 5) tile.classList.add('active-cursor');
+            }
+          }
+        }
+        const enterBtn = document.querySelector('.key[data-key="ENTER"]');
+        if (enterBtn) enterBtn.classList.toggle('enter-ready', game.status === 'playing' && state.currentGuess.length === 5);
+      }
+
+      function renderKeyboard() {
+        const game = getActiveGame();
+        const rank = { unused: 0, absent: 1, present: 2, correct: 3 };
+        const keyMap = {};
+        for (let r = 0; r < game.guesses.length; r++) {
+          for (let c = 0; c < 5; c++) {
+            const ch = game.guesses[r][c], ev = game.evaluations[r][c];
+            if (!keyMap[ch] || rank[ev] > rank[keyMap[ch]]) keyMap[ch] = ev;
+          }
+        }
+        document.querySelectorAll('.key[data-key]').forEach(btn => {
+          const k = btn.dataset.key;
+          if (k === 'ENTER' || k === 'BACK') return;
+          btn.classList.remove('correct', 'present', 'absent');
+          if (keyMap[k]) btn.classList.add(keyMap[k]);
+        });
+      }
+
+      function handleVirtualInput(key) {
+        if (state.isAnimating || !state.puzzleMeta.solution) return;
+        const game = getActiveGame();
+        if (game.status !== 'playing') return;
+
+        if (key === 'BACK') {
+          if (state.currentGuess.length > 0) { state.currentGuess = state.currentGuess.slice(0, -1); renderBoard(); }
+          return;
+        }
+        if (key === 'ENTER') { submitGuess(); return; }
+        if (/^[a-z]$/.test(key) && state.currentGuess.length < 5) {
+          const colIdx = state.currentGuess.length, rowIdx = game.guesses.length;
+          state.currentGuess += key;
+          renderBoard();
+          const tile = document.querySelector(`.tile[data-row="${rowIdx}"][data-col="${colIdx}"]`);
+          if (tile) { tile.classList.remove('pop'); void tile.offsetWidth; tile.classList.add('pop'); }
+        }
+      }
+
+      async function submitGuess() {
+        const game = getActiveGame();
+        if (game.status !== 'playing' || state.isAnimating) return;
+        const rowIdx = game.guesses.length;
+        const rowEl = document.querySelector(`.board-row[data-row="${rowIdx}"]`);
+        const guess = state.currentGuess.toLowerCase();
+
+        if (guess.length < 5) { shakeRow(rowEl); showSnackbar('Not enough letters'); return; }
+        if (state.settings.hardMode) {
+          const hardErr = checkHardMode(guess, game);
+          if (hardErr) { shakeRow(rowEl); showSnackbar(hardErr); return; }
+        }
+        if (!(await isValidGuessWord(guess))) { shakeRow(rowEl); showSnackbar('Not in word list'); return; }
+
+        state.isAnimating = true;
+        const evaluation = evaluateGuess(guess, game.solution);
+        game.guesses.push(guess);
+        game.evaluations.push(evaluation);
+        if (state.settings.hardMode) game.hardModeUsed = true;
+        state.currentGuess = '';
+        saveJSON(STORAGE_KEYS.GAMES, state.games);
+        syncHardModeSwitchAvailability();
+
+        const tiles = Array.from(rowEl.children);
+        tiles.forEach((tile, i) => {
+          const delay = i * 125;
+          setTimeout(() => { tile.classList.remove('active-cursor', 'filled'); tile.classList.add('flip'); }, delay);
+          setTimeout(() => { tile.classList.add(evaluation[i]); }, delay + 250);
+        });
+
+        setTimeout(() => {
+          const isWin = evaluation.every(e => e === 'correct');
+          const isLoss = !isWin && game.guesses.length >= 6;
+          if (isWin || isLoss) {
+            game.status = isWin ? 'won' : 'lost';
+            saveJSON(STORAGE_KEYS.GAMES, state.games);
+            recordDailyResultIfEligible(game);
+            syncToCloud(true);
+            renderKeyboard();
+
+            if (isWin) {
+              tiles.forEach((tile, i) => setTimeout(() => tile.classList.add('win-bounce'), i * 75));
+              showSnackbar(PRAISE[game.guesses.length - 1] || 'Splendid!');
+              launchConfetti();
+            } else {
+              showSnackbar(game.solution.toUpperCase(), 3200);
+            }
+            setTimeout(() => { state.isAnimating = false; openStatsModal(); }, 1250);
+          } else {
+            syncToCloud(true);
+            renderKeyboard();
+            renderBoard();
+            state.isAnimating = false;
+          }
+        }, 4 * 125 + 540);
+      }
+
+      function shakeRow(rowEl) {
+        if (!rowEl) return;
+        rowEl.classList.remove('shake');
+        void rowEl.offsetWidth;
+        rowEl.classList.add('shake');
+      }
+
+      function showSnackbar(message, duration = 1800) {
+        const wrap = document.getElementById('snackbar-wrap');
+        const el = document.createElement('div');
+        el.className = 'snackbar';
+        el.textContent = message;
+        wrap.prepend(el);
+        while (wrap.children.length > 3) wrap.lastChild.remove();
+        setTimeout(() => { el.classList.add('fade-out'); setTimeout(() => el.remove(), 240); }, duration);
+      }
+
+      function launchConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const styles = getComputedStyle(document.documentElement);
+        const colors = [
+          styles.getPropertyValue('--md-primary').trim(),
+          styles.getPropertyValue('--tile-correct-bg').trim(),
+          styles.getPropertyValue('--tile-present-bg').trim(),
+          styles.getPropertyValue('--md-tertiary').trim()
+        ];
+        const particles = Array.from({ length: 55 }, () => ({
+          x: canvas.width * (0.2 + Math.random() * 0.6), y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 11, vy: -Math.random() * 11 - 4,
+          size: 6 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.22, color: colors[Math.floor(Math.random() * colors.length)], life: 1
+        }));
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          for (const p of particles) {
+            if (p.life <= 0) continue;
+            alive = true; p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.rot += p.vRot; p.life -= 0.014;
+            ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.color; ctx.beginPath(); ctx.roundRect(-p.size/2, -p.size/2, p.size, p.size*0.72, 3); ctx.fill(); ctx.restore();
+          }
+          if (alive) requestAnimationFrame(tick); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      async function loadDefinitionForReveal(word) {
+        const defEl = document.getElementById('reveal-def');
+        defEl.textContent = 'Looking up definition…';
+        try {
+          const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`, { signal: AbortSignal.timeout(3500) });
+          if (!res.ok) throw new Error();
+          const json = await res.json();
+          const first = json?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
+          const pos = json?.[0]?.meanings?.[0]?.partOfSpeech;
+          defEl.textContent = first ? `${pos ? `(${pos}) ` : ''}${first}` : 'Official Wordle solution.';
+        } catch { defEl.textContent = 'Official Wordle solution.'; }
+      }
+
+      /* ============================================================
+         9. MODALS, STATS & SETTINGS
+      ============================================================ */
+      function openModal(id) {
+        closeAllModals();
+        document.getElementById(id)?.classList.add('open');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+
+      function openStatsModal() {
+        const s = state.stats;
+        document.getElementById('stat-played').textContent = s.gamesPlayed;
+        document.getElementById('stat-winpct').textContent = s.gamesPlayed > 0 ? Math.round((s.gamesWon / s.gamesPlayed) * 100) : 0;
+        document.getElementById('stat-streak').textContent = getVisibleCurrentStreak();
+        document.getElementById('stat-maxstreak').textContent = s.maxStreak;
+
+        const game = getActiveGame();
+        const maxDist = Math.max(1, ...Object.values(s.distribution));
+        const distList = document.getElementById('dist-list');
+        distList.innerHTML = '';
+
+        for (let i = 1; i <= 6; i++) {
+          const count = s.distribution[i] || 0;
+          const pct = Math.max(8, Math.round((count / maxDist) * 100));
+          const isHighlight = game.status === 'won' && game.guesses.length === i && game.official && game.date === getLocalDateStr();
+          const row = document.createElement('div');
+          row.className = 'dist-row';
+          row.innerHTML = `<span class="dist-num">${i}</span><div class="dist-bar-track"><div class="dist-bar ${isHighlight ? 'highlight' : ''}" style="width:${count === 0 ? 8 : pct}%">${count}</div></div>`;
+          distList.appendChild(row);
+        }
+
+        const revealCard = document.getElementById('word-reveal-card');
+        if (game.status !== 'playing') {
+          revealCard.classList.add('visible');
+          document.getElementById('reveal-word').textContent = game.solution.toUpperCase();
+          const numText = state.puzzleMeta.daysSinceLaunch != null ? `NYT #${state.puzzleMeta.daysSinceLaunch}` : game.date;
+          const edText = state.puzzleMeta.editor ? ` • Ed. ${state.puzzleMeta.editor}` : '';
+          document.getElementById('reveal-meta').textContent = `${numText}${edText}`;
+          loadDefinitionForReveal(game.solution);
+        } else {
+          revealCard.classList.remove('visible');
+        }
+
+        const shareBtn = document.getElementById('btn-share');
+        shareBtn.disabled = game.status === 'playing';
+        shareBtn.style.opacity = game.status === 'playing' ? '0.5' : '1';
+        openModal('modal-stats');
+      }
+
+      async function shareResult() {
+        const game = getActiveGame();
+        if (game.status === 'playing') return;
+        const isContrast = state.settings.tileStyle === 'contrast';
+        const isDark = state.settings.themeMode === 'dark' || (state.settings.themeMode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const sqC = isContrast ? '🟧' : '🟩', sqP = isContrast ? '🟦' : '🟨', sqA = isDark ? '⬛' : '⬜';
+        const num = state.puzzleMeta.daysSinceLaunch != null ? `#${state.puzzleMeta.daysSinceLaunch}` : game.date;
+        const score = game.status === 'won' ? `${game.guesses.length}/6` : 'X/6';
+        const grid = game.evaluations.map(row => row.map(e => e === 'correct' ? sqC : e === 'present' ? sqP : sqA).join('')).join('\n');
+        const text = `WordExpressive ${num} ${score}${game.hardModeUsed ? '*' : ''}\n\n${grid}`;
+        try {
+          if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) await navigator.share({ text });
+          else { await navigator.clipboard.writeText(text); showSnackbar('Copied results to clipboard'); }
+        } catch { showSnackbar('Could not copy automatically'); }
+      }
+
+      function updateCountdown() {
+        const now = new Date();
+        const diff = Math.max(0, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+        const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        const s = String(diff % 60).padStart(2, '0');
+        document.getElementById('countdown-time').textContent = `${h}:${m}:${s}`;
+      }
+
+      function updateDiagnosticBox() {
+        const box = document.getElementById('sync-diagnostic');
+        if (!box) return;
+        const num = state.puzzleMeta.daysSinceLaunch != null ? `#${state.puzzleMeta.daysSinceLaunch}` : 'N/A';
+        box.innerHTML = `<strong>Active Date:</strong> ${state.activeDate} (Puzzle ${num}, Ed. ${state.puzzleMeta.editor || 'N/A'})<br/><strong>Source:</strong> ${state.puzzleMeta.sourceDetail}<br/><strong>Dictionary:</strong> ${state.dictionary.size.toLocaleString()} words loaded.`;
+      }
+
+      function syncSettingsUi() {
+        document.querySelectorAll('#swatch-row .swatch').forEach(b => b.classList.toggle('active', b.dataset.seed.toLowerCase() === state.settings.seedColor.toLowerCase()));
+        document.getElementById('custom-seed-input').value = state.settings.seedColor;
+        document.querySelectorAll('#seg-theme-mode .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.settings.themeMode));
+        document.querySelectorAll('#seg-tile-style .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tile === state.settings.tileStyle));
+        document.getElementById('toggle-hard-mode').checked = state.settings.hardMode;
+        document.getElementById('toggle-strict-dict').checked = state.settings.strictDict;
+        document.getElementById('toggle-cors-relay').checked = state.settings.useCorsRelay;
+        syncHardModeSwitchAvailability();
+      }
+
+      function syncHardModeSwitchAvailability() {
+        const toggle = document.getElementById('toggle-hard-mode');
+        if (!toggle || !state.puzzleMeta.solution) return;
+        const game = getActiveGame();
+        toggle.disabled = game.status === 'playing' && game.guesses.length > 0 && !state.settings.hardMode;
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-help').onclick = () => openModal('modal-help');
+        document.getElementById('btn-stats').onclick = openStatsModal;
+        document.getElementById('btn-settings').onclick = () => { syncSettingsUi(); openModal('modal-settings'); };
+        document.getElementById('btn-account').onclick = () => { updateAccountUi(); openModal('modal-account'); };
+        const openArchive = () => {
+          const inp = document.getElementById('archive-date-input');
+          inp.max = getLocalDateStr();
+          inp.value = state.activeDate;
+          updateDiagnosticBox();
+          openModal('modal-archive');
+        };
+        document.getElementById('btn-archive').onclick = openArchive;
+        document.getElementById('status-pill').onclick = openArchive;
+
+        document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) closeAllModals(); }));
+        document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', closeAllModals));
+
+        // Account Modal Events
+        document.querySelectorAll('#seg-auth-mode .seg-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.authMode = btn.dataset.authmode;
+            document.querySelectorAll('#seg-auth-mode .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('btn-auth-submit').textContent = state.authMode === 'login' ? 'Log In & Sync Streak' : 'Create Account & Back Up';
+            document.getElementById('auth-feedback').className = 'auth-feedback';
+          };
+        });
+
+        document.getElementById('btn-test-server').onclick = async () => {
+          const url = normalizeServerUrl(document.getElementById('auth-server-url').value);
+          if (!url) { showAuthFeedback('Enter a server URL first.', true); return; }
+          state.auth.serverUrl = url;
+          saveJSON(STORAGE_KEYS.AUTH, state.auth);
+          try {
+            await apiRequest('/api/health');
+            showAuthFeedback('Connected to WordExpressive server!', false);
+          } catch (err) {
+            showAuthFeedback(`Server unreachable: ${err.message}`, true);
+          }
+        };
+
+        document.getElementById('auth-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const username = document.getElementById('auth-username').value.trim();
+          const password = document.getElementById('auth-password').value;
+          const serverUrl = normalizeServerUrl(document.getElementById('auth-server-url').value);
+          if (!serverUrl) { showAuthFeedback('Enter your Sync Server URL.', true); return; }
+
+          state.auth.serverUrl = serverUrl;
+          const submitBtn = document.getElementById('btn-auth-submit');
+          submitBtn.disabled = true;
+
+          try {
+            const endpoint = state.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+            const res = await apiRequest(endpoint, {
+              method: 'POST',
+              body: { username, password, backup: buildLocalBackupPayload() }
+            });
+            state.auth.token = res.token;
+            state.auth.username = res.user.username;
+            state.auth.lastSyncedAt = res.updatedAt || Math.floor(Date.now() / 1000);
+            saveJSON(STORAGE_KEYS.AUTH, state.auth);
+
+            if (state.authMode === 'login' && res.backup) {
+              smartMergeBackup(res.backup);
+              await syncToCloud(true);
+            }
+            renderBoard();
+            renderKeyboard();
+            updateAccountUi();
+            showSnackbar(`Welcome, @${state.auth.username}!`);
+          } catch (err) {
+            showAuthFeedback(err.message, true);
+          } finally {
+            submitBtn.disabled = false;
+          }
+        });
+
+        document.getElementById('btn-backup-now').onclick = () => syncToCloud(false);
+        document.getElementById('btn-restore-cloud').onclick = restoreFromCloud;
+        document.getElementById('btn-logout').onclick = async () => {
+          try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch {}
+          state.auth.token = null;
+          state.auth.username = null;
+          saveJSON(STORAGE_KEYS.AUTH, state.auth);
+          updateAccountUi();
+          showSnackbar('Logged out');
+        };
+
+        // Archive controls
+        document.getElementById('btn-load-date').onclick = () => {
+          const val = document.getElementById('archive-date-input').value;
+          if (!val || val < '2021-06-19' || val > getLocalDateStr()) { showSnackbar('Choose a date between 2021-06-19 and today'); return; }
+          closeAllModals(); fetchNytWordForDate(val);
+        };
+        document.getElementById('btn-archive-today').onclick = () => { closeAllModals(); fetchNytWordForDate(getLocalDateStr()); };
+        document.getElementById('btn-archive-yesterday').onclick = () => { closeAllModals(); fetchNytWordForDate(shiftDateStr(getLocalDateStr(), -1)); };
+        document.getElementById('btn-archive-random').onclick = () => {
+          const start = Date.UTC(2021, 5, 19);
+          const [y, m, d] = getLocalDateStr().split('-').map(Number);
+          const dt = new Date(start + Math.floor(Math.random() * (Date.UTC(y, m - 1, d) - start)));
+          closeAllModals();
+          fetchNytWordForDate(`${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`);
+        };
+
+        document.getElementById('btn-share').onclick = shareResult;
+
+        // Material You Theme controls
+        document.querySelectorAll('#swatch-row .swatch').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.seedColor = btn.dataset.seed;
+            saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+            applyMaterialYouTheme(); syncSettingsUi(); syncToCloud(true);
+          };
+        });
+        document.getElementById('custom-seed-input').addEventListener('input', e => {
+          state.settings.seedColor = e.target.value;
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+          applyMaterialYouTheme(); syncSettingsUi();
+        });
+        document.querySelectorAll('#seg-theme-mode .seg-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.themeMode = btn.dataset.mode;
+            saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+            applyMaterialYouTheme(); syncSettingsUi(); syncToCloud(true);
+          };
+        });
+        document.querySelectorAll('#seg-tile-style .seg-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.tileStyle = btn.dataset.tile;
+            saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+            applyMaterialYouTheme(); syncSettingsUi(); syncToCloud(true);
+          };
+        });
+
+        document.getElementById('toggle-hard-mode').addEventListener('change', e => {
+          const game = getActiveGame();
+          if (e.target.checked && game.status === 'playing' && game.guesses.length > 0) {
+            e.target.checked = false; showSnackbar('Hard Mode can only be enabled before row 1'); return;
+          }
+          state.settings.hardMode = e.target.checked;
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        });
+        document.getElementById('toggle-strict-dict').addEventListener('change', e => {
+          state.settings.strictDict = e.target.checked;
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        });
+        document.getElementById('toggle-cors-relay').addEventListener('change', e => {
+          state.settings.useCorsRelay = e.target.checked;
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        });
+
+        document.getElementById('btn-resync').onclick = () => { closeAllModals(); fetchNytWordForDate(state.activeDate, true); };
+
+        document.getElementById('btn-export').onclick = () => {
+          const blob = new Blob([JSON.stringify(buildLocalBackupPayload(), null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `wordexpressive-${getLocalDateStr()}.json`; a.click();
+          URL.revokeObjectURL(url); showSnackbar('Backup downloaded');
+        };
+        document.getElementById('btn-import').onclick = () => document.getElementById('import-file-input').click();
+        document.getElementById('import-file-input').addEventListener('change', async e => {
+          const file = e.target.files?.[0]; if (!file) return;
+          try {
+            smartMergeBackup(JSON.parse(await file.text()));
+            renderBoard(); renderKeyboard(); showSnackbar('Backup imported');
+          } catch { showSnackbar('Invalid backup file'); }
+          finally { e.target.value = ''; }
+        });
+
+        window.addEventListener('keydown', e => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const openModalEl = document.querySelector('.modal-backdrop.open');
+          if (e.key === 'Escape' && openModalEl) { closeAllModals(); return; }
+          if (openModalEl) return;
+          if (e.key === 'Enter') { e.preventDefault(); handleVirtualInput('ENTER'); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleVirtualInput('BACK'); }
+          else if (/^[a-zA-Z]$/.test(e.key)) handleVirtualInput(e.key.toLowerCase());
+        });
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if (state.settings.themeMode === 'system') applyMaterialYouTheme();
+        });
+      }
+
+      function init() {
+        applyMaterialYouTheme();
+        buildBoardDom();
+        buildKeyboardDom();
+        syncSettingsUi();
+        updateAccountUi();
+        bindEvents();
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        loadFullDictionary();
+        fetchNytWordForDate(todayStr);
+
+        if (state.auth.token) {
+          restoreFromCloud();
+        } else if (state.stats.gamesPlayed === 0 && Object.keys(state.games).length === 0) {
+          setTimeout(() => openModal('modal-help'), 450);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+```
+
+---
